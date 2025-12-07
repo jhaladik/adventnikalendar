@@ -936,8 +936,8 @@
       grid.innerHTML = '';
 
       tasks.forEach(task => {
-        const completed = me?.completedTasks?.[task.id];
-        const hasPhoto = me?.photos?.[task.id];
+        const completed = me?.completedTasks?.[task.id] || me?.completedTasks?.[String(task.id)];
+        const hasPhoto = me?.photos?.[task.id] || me?.photos?.[String(task.id)];
 
         const dayEl = document.createElement('button');
         dayEl.className = `day ${completed ? 'completed' : ''} ${hasPhoto ? 'has-photo' : ''}`;
@@ -1025,7 +1025,7 @@
       state.currentTaskId = task.id;
       state.selectedPhoto = null;
 
-      const completed = me?.completedTasks?.[task.id];
+      const completed = me?.completedTasks?.[task.id] || me?.completedTasks?.[String(task.id)];
 
       document.getElementById('modal-day').textContent = task.id;
       document.getElementById('modal-emoji').textContent = task.emoji;
@@ -1144,7 +1144,7 @@
       if (!task) return;
 
       const me = state.group.members.find(m => m.id === state.odatId);
-      const completed = me?.completedTasks?.[task.id];
+      const completed = me?.completedTasks?.[task.id] || me?.completedTasks?.[String(task.id)];
 
       // If requires photo and not completed, upload photo
       if (task.requiresPhoto && !completed) {

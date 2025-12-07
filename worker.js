@@ -74,6 +74,11 @@ export default {
         return await getPhoto(photoPath, env);
       }
 
+      // Admin endpoint to list all groups
+      if (path === '/api/admin/groups' && request.method === 'GET') {
+        return await listAllGroups(env);
+      }
+
       // Serve static files or return 404
       return new Response(JSON.stringify({ error: 'Not found' }), {
         status: 404,
@@ -250,10 +255,10 @@ async function updateProgress(request, inviteCode, env) {
 async function uploadPhoto(request, inviteCode, env) {
   const formData = await request.formData();
   const odatId = formData.get('memberId');
-  const taskId = formData.get('taskId');
+  const taskId = parseInt(formData.get('taskId'), 10);
   const photo = formData.get('photo');
 
-  if (!odatId || !taskId || !photo) {
+  if (!odatId || isNaN(taskId) || !photo) {
     return new Response(JSON.stringify({ error: 'Missing memberId, taskId, or photo' }), {
       status: 400,
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
@@ -327,6 +332,38 @@ async function getPhoto(photoPath, env) {
   headers.set('Cache-Control', 'public, max-age=86400');
 
   return new Response(object.body, { headers });
+}
+
+// Admin: List all groups with stats
+async function listAllGroups(env) {
+  const keys = await env.ADVENT_KV.list({ prefix: 'group:' });
+
+  const groups = [];
+  for (const key of keys.keys) {
+    const groupData = await env.ADVENT_KV.get(key.name);
+    if (groupData) {
+      const group = JSON.parse(groupData);
+      const members = Object.values(group.members);
+
+      groups.push({
+        inviteCode: group.inviteCode,
+        name: group.name,
+        createdAt: group.createdAt,
+        memberCount: members.length,
+        members: members.map(m => ({
+          name: m.name,
+          completedCount: Object.keys(m.completedTasks || {}).length,
+          photoCount: Object.keys(m.photos || {}).length,
+          completedTasks: m.completedTasks,
+          photos: m.photos,
+        })),
+      });
+    }
+  }
+
+  return new Response(JSON.stringify({ success: true, groups }), {
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
 }
 
 // Remove sensitive data from group before sending to client
